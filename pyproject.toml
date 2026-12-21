@@ -1,0 +1,20 @@
+[project]
+name = "tremorz"
+version = "0.1.0"
+description = "Minify-inspired Python obfuscator (POC)"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+tremorz = "tremorz.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["uv_build>=0.7,<1"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "tremorz"
+module-root = "src"
