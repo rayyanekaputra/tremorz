@@ -24,7 +24,12 @@ how to work in the repo; it does not repeat AGENTS.md.
   stdout. If a case must test a failure path, make the failure itself the output.
 
 ## Quick map
-- `src/tremorz/passes/` — minify, mangle, strings, exec_wrap (+ `_util.py`)
-- `src/tremorz/pipeline.py` — pass order + level gating
+- `src/tremorz/passes/` — minify, mangle, strings, exec_wrap (L1-3); numbers,
+  booleans, junk, imports, strsplit, branches (L4-9); `_namewords.py` (themes),
+  `_util.py` (helpers)
+- `src/tremorz/pipeline.py` — fixed pass order + level/theme gating
+- `src/tremorz/cli.py` — colored CLI (`--level 1..10`, `--function-names`)
 - `src/tremorz/verify.py` — before/after execution check
 - `tests/cases/` — sample scripts, one per feature/edge case
+- `examples/demo.py` — README demo input; `tapes/` — VHS tapes + gifs
+- `README.md` / `README.id.md` — English / Bahasa Indonesia

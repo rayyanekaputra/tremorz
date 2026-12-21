@@ -41,18 +41,29 @@ module). Dev dependencies (pytest, etc.) are managed with **uv**.
 ## Project layout
 ```
 src/tremorz/
-  passes/          # one module per transform (minify, mangle, strings, exec_wrap)
-  pipeline.py      # pass orchestration + levels
+  cli.py           # argparse CLI (colored help, --level, --function-names)
+  pipeline.py      # pass orchestration + level/theme gating (fixed pass order)
   verify.py        # before/after execution check (stdout + exit code diff)
+  passes/          # one module per transform:
+                   #   minify, mangle, strings, exec_wrap  (levels 1-3)
+                   #   numbers, booleans, junk, imports, strsplit, branches (4-9)
+                   #   _namewords.py  (themed vocab for --function-names)
+                   #   _util.py       (shared helpers: bound_names/_identifiers)
+examples/
+  demo.py          # small input used by the README demo gifs
 tests/
-  cases/           # sample scripts (hello_world.py, functions, classes, f-strings, imports, __main__ guard)
+  cases/           # sample scripts, one per feature/edge case (verify blind spots
+                   # included: traceback_case.py, file_case.py)
+tapes/             # one VHS .tape per README section + its rendered .gif
+README.md          # English; README.id.md is the Bahasa Indonesia version
 ```
 
 ## Commands
 - Run tests: `uv run pytest`
-- Run the tool: `uv run tremorz <in.py> -o <out.py> --level <1|2|3>`
+- Run the tool: `uv run tremorz <in.py> -o <out.py> --level <1..10> [--function-names food|dogs]`
 - Add dev deps: `uv add --dev <pkg>`
 - Sync env: `uv sync`
+- Regenerate a demo gif: `vhs tapes/<name>.tape` (needs charmbracelet/vhs)
 
 ## Conventions
 - Python ≥ 3.12. Type hints everywhere; passes are pure functions.
@@ -64,8 +75,9 @@ tests/
   pass (especially level 3) surfaces as a stdout diff instead of passing green.
 - Never mangle builtins or module-level names at level 1 (locals only);
   globals/builtins are handled via call-indirection at level 2.
-- Keep passes composable: `pipeline.run(ast, level)` applies passes in a
-  fixed order; document that order in `pipeline.py`.
+- Keep passes composable: `pipeline.obfuscate(tree, level, function_names)`
+  applies passes in a fixed order; document that order in `pipeline.py`.
+- Every new README section gets a VHS tape in `tapes/` capped at ~15s.
 
 ## Abliterated
 Notes from building the POC end-to-end. Complements the Opus section above
@@ -165,7 +177,7 @@ things most likely to bite, in rough order of how often they do.
   695 type params, new f-string internals in 3.12+) deserves its own test case
   before you trust a pass over it.
 
-- **Keep passes honestly pure.** `pipeline.run` depends on each pass not mutating
+- **Keep passes honestly pure.** `pipeline.obfuscate` depends on each pass not mutating
   shared state or relying on a prior pass's internals. If you need `ast.fix_
   missing_locations` or a fresh `ast.parse(ast.unparse(tree))` to stabilize
   positions, do it *inside* the pass and return a clean module — don't leave
