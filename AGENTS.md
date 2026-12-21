@@ -53,6 +53,72 @@ tests/
 - Keep passes composable: `pipeline.run(ast, level)` applies passes in a
   fixed order; document that order in `pipeline.py`.
 
+## Abliterated
+Notes from building the POC end-to-end. Complements the Opus section above
+with what actually broke in practice, and the habits that caught it.
+
+- **The three bugs the Opus notes predicted were the only three bugs.** All
+  failures during the build were: (1) guard collection that never descended
+  into function bodies (a `NodeVisitor` method that forgot `generic_visit`),
+  (2) string-bound names — `arg`, `except ... as`, nested `def`/`class`
+  names — renamed at Name occurrences but not at their bindings, and (3)
+  `__`-prefixed generated names getting private-mangled in class bodies. Every
+  one surfaced as a verify failure on the test cases, not by inspection.
+  Keep it that way: when a test fails, fix the pass, don't weaken the case.
+
+- **`NodeVisitor` methods that forget `generic_visit` fail silently.** A
+  visitor that records something but doesn't recurse truncates the whole walk,
+  and the symptom is unrelated-looking (empty guard sets, names renamed that
+  shouldn't be). When a guard set is unexpectedly empty, check this first.
+  `visit_FunctionDef`/`visit_ClassDef` in `_Guards` must call
+  `generic_visit(node)`.
+
+- **Generated names: single leading underscore only.** `_t1`, never `__t1`
+  — double underscores are private-mangled inside class bodies and blow up as
+  `NameError: _SomeClass__t1`. Also check candidates against every
+  identifier in the file (see `_mapped` in `mangle.py`).
+
+- **String-bound names are a category, not an edge case.** Anything bound via
+  a bare `.name`/`.arg` string field (`ast.arg`, `ast.ExceptHandler.name`,
+  `FunctionDef.name`, `ClassDef.name`) must be renamed in lockstep with its
+  Name occurrences, or not at all. If a new binding kind is added (e.g.
+  match-statement captures — already handled in `_bindings`), check how its
+  occurrences resolve before renaming.
+
+- **The same-basename trick is what makes verify honest.** `verify.py` runs
+  both scripts from their own temp dirs under the *same basename*, so
+  `__file__` and `sys.argv[0]` compare equal. Without it, the `__file__`
+  test case can never pass and gets deleted — and then level 3 has no
+  structural coverage at all. Don't "simplify" this away.
+
+- **Level 3's `globals()` and `__file__` are load-bearing.**
+  `exec(compile(src, __file__, 'exec'), globals())` keeps
+  `__name__ == '__main__'`, `__file__` reads, and traceback filenames
+  working when run as a script. Line numbers inside tracebacks still shift —
+  accepted, documented in `exec_wrap.py`. Traceback test cases print only
+  `type(e).__name__` and `co_name`, never line numbers, for exactly this
+  reason.
+
+- **f-string `=` debug output pins the *source text* of the expression.**
+  The guard in `_Guards.visit_FormattedValue` adds the value's name to the
+  skip set whenever any format-spec constant contains `=`. Python's exact
+  AST shape for `f"{x=}"` varies by minor version, so the guard is
+  deliberately over-broad (regex `\w+=` over all spec constants). Overly
+  cautious guards are cheap; a renamed `x` printing as `_t1=` is not.
+
+- **Strings pass: shadow detection must use *bindings*, not references.**
+  The builtin-call rewrite (`print` → `getattr(builtins, ...)`) is only
+  safe if the name is never *bound* anywhere. Collecting all Name
+  references instead (first attempt) makes the rewrite never fire, because
+  `print` is referenced wherever it's called. `bound_names` vs
+  `bound_identifiers` in `_util.py` exist separately for this reason.
+
+- **Known, documented tradeoff:** f-string literal parts (Constant chunks
+  inside `JoinedStr`) are not string-encoded at level 2 — only the
+  interpolated expressions are transformed. Fixing it means walking
+  `FormattedValue` internals without touching `=` debug specs; doable, just
+  not needed for the POC. It's the first real improvement if this grows up.
+
 ## Opus
 Engineering notes for whoever (or whatever) works on this next. These are the
 things most likely to bite, in rough order of how often they do.
