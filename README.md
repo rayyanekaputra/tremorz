@@ -1,5 +1,7 @@
 # tremorz
 
+*[bahasa indonesia »](README.id.md)*
+
 a proof-of-concept python obfuscator that **turns readable scripts into
 unreadable ones while keeping them behaving exactly the same**.
 
