@@ -149,8 +149,9 @@ class _Renamer:
     """Second walk: track scopes, rename Name nodes (and nested def/class
     names) that resolve to a function/lambda/comprehension-local binding."""
 
-    def __init__(self, guards: _Guards) -> None:
+    def __init__(self, guards: _Guards, vocab: list[str] | None = None) -> None:
         self.g = guards
+        self.vocab = vocab
         self.renames: dict[str, str] = {}
         self.counter = 0
         self.scopes: list[tuple[str, set[str]]] = [
@@ -175,14 +176,22 @@ class _Renamer:
         if name in self.renames:
             return self.renames[name]
         while True:
+            idx = self.counter
             self.counter += 1
-            # single leading underscore: double underscores get private-mangled
-            # inside class bodies
-            candidate = f"_t{self.counter}"
+            candidate = self._candidate(idx)
             if candidate not in self.g.identifiers:
                 break
         self.renames[name] = candidate
         return candidate
+
+    def _candidate(self, idx: int) -> str:
+        if not self.vocab:
+            # single leading underscore: double underscores get private-mangled
+            # inside class bodies
+            return f"_t{idx + 1}"
+        base = self.vocab[idx % len(self.vocab)]
+        wrap = idx // len(self.vocab)
+        return base if wrap == 0 else f"{base}{wrap + 1}"
 
     def _on_name(self, node: ast.Name) -> None:
         for kind, locals_ in reversed(self.scopes):
@@ -332,9 +341,9 @@ class _Renamer:
         self.scopes.pop()
 
 
-def rename_locals(tree: ast.Module) -> ast.Module:
+def rename_locals(tree: ast.Module, vocab: list[str] | None = None) -> ast.Module:
     guards = _Guards()
     guards.visit(tree)
-    renamer = _Renamer(guards)
+    renamer = _Renamer(guards, vocab)
     renamer.visit(tree)
     return tree
