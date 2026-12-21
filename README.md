@@ -10,9 +10,10 @@ no dependencies ship with the obfuscated file.
 
 ![tremorz overview demo](tapes/overview.gif)
 
-> ⚠ this deters a **human reading the file**. it is not anti-tamper and not
-> anti-debug — a determined reverse engineer will still win. same stdout, same
-> exit code, just unpleasant to read.
+> ⚠ this poc **only makes code hard to read**. it is not anti-tamper and not
+> anti-debug — point a debugger at it and everything is revealed again. the
+> only adversary it deters is a human skimming the file. same stdout, same exit
+> code, just unpleasant to read.
 
 ## what it does
 
