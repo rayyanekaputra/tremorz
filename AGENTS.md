@@ -16,10 +16,24 @@ module). Dev dependencies (pytest, etc.) are managed with **uv**.
 - **Pass architecture**: all transforms are independent passes over the AST,
   orchestrated by `pipeline.py`. A pass receives an `ast.Module` and returns
   an `ast.Module`. Passes never depend on each other's internals.
-- **Levels, not flags**: CLI exposes `--level 1|2|3`:
+- **Levels, not flags**: CLI exposes `--level 1..10` (each level adds one pass
+  to the levels below it; 1–3 keep their original semantics):
   - 1 = minify + name mangling (the minifier heritage)
   - 2 = + string literal encoding + call indirection
   - 3 = + exec/compile layering (one opaque line of output)
+  - 4 = + integer literal obfuscation (XOR arithmetic)
+  - 5 = + boolean literal hiding (`True`/`False` -> comparisons)
+  - 6 = + dead-store injection (one unused local per function)
+  - 7 = + import indirection (`import x` -> `__import__`)
+  - 8 = + string splitting (literals -> char concatenations)
+  - 9 = + unreachable-branch injection (one dead `if` per function)
+  - 10 = + a second exec/compile layer (double-wrapped)
+  - Note: exec/compile wrapping applies at every level >= 3, so levels 4–9 are
+    emitted as one opaque line whose embedded source carries the extra passes.
+- **Cosmetic mangling vocab**: `--function-names food|dogs` renames locals from
+  a themed word list (`corgi`, `pug`, ...) instead of `_t1, _t2`; default is
+  `_t`. Purely cosmetic — it changes which *name* is generated, never which
+  names are eligible for renaming or any correctness rule.
 - **Stdlib only at runtime.** Do not add runtime dependencies without asking.
 - The adversary is a **human reading the file**, not a determined reverse
   engineer. Deters casual reading; does not attempt anti-tamper or anti-debug.

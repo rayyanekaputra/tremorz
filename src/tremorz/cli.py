@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .pipeline import LEVELS, obfuscate_source
+from .pipeline import FUNCTION_NAME_THEMES, LEVELS, obfuscate_source
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,13 +21,23 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         choices=list(LEVELS),
         default=1,
-        help="1=minify+mangle, 2=+string hiding, 3=+exec/compile layer",
+        help=(
+            "1=minify+mangle, 2=+strings, 3=+exec layer, 4=+numbers, "
+            "5=+booleans, 6=+junk, 7=+imports, 8=+strsplit, 9=+branches, "
+            "10=+double exec layer"
+        ),
+    )
+    parser.add_argument(
+        "--function-names",
+        choices=list(FUNCTION_NAME_THEMES),
+        default="default",
+        help="themed mangled names, e.g. food or dogs (default: _t1, _t2, ...)",
     )
     args = parser.parse_args(argv)
 
     source = args.input.read_text()
     try:
-        result = obfuscate_source(source, args.level)
+        result = obfuscate_source(source, args.level, args.function_names)
     except SyntaxError as exc:
         print(f"tremorz: cannot parse {args.input}: {exc}", file=sys.stderr)
         return 1

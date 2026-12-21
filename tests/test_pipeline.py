@@ -10,7 +10,7 @@ from tremorz import verify as verify_mod
 from tremorz.pipeline import obfuscate_source
 
 CASES = sorted((Path(__file__).parent / "cases").glob("*.py"))
-LEVELS = [1, 2, 3]
+LEVELS = list(range(1, 11))
 
 
 @pytest.mark.parametrize("level", LEVELS)
@@ -56,4 +56,4 @@ def test_invalid_level_rejected() -> None:
     import pytest as _pytest
 
     with _pytest.raises(ValueError):
-        obfuscate_source("x = 1\n", 4)
+        obfuscate_source("x = 1\n", 99)
