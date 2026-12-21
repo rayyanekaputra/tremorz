@@ -16,8 +16,12 @@ from __future__ import annotations
 import ast
 
 
-def wrap_exec(tree: ast.Module) -> ast.Module:
-    src = ast.unparse(tree)
-    payload = list(src.encode("utf-8"))
-    wrapper = f"exec(compile(bytes({payload!r}), __file__, 'exec'), globals())"
-    return ast.parse(wrapper)
+def wrap_exec(tree: ast.Module, depth: int = 1) -> ast.Module:
+    """Wrap ``depth`` times. ``depth=1`` is the level-3 single layer; higher
+    depths re-wrap the already-wrapped source for extra onion layers."""
+    for _ in range(max(1, depth)):
+        src = ast.unparse(tree)
+        payload = list(src.encode("utf-8"))
+        wrapper = f"exec(compile(bytes({payload!r}), __file__, 'exec'), globals())"
+        tree = ast.parse(wrapper)
+    return tree
